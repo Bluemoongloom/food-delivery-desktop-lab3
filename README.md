@@ -2,10 +2,19 @@
 
 软件工程实验三的 C 语言 Win32 桌面演示系统。四类账号在同一程序中切换使用，模拟完成点餐、支付、接单、配送和售后流程。设计沿用实验二的业务主线，但将原来的移动端与服务器部署改为单机桌面应用。
 
-## 环境和运行
+## 用 Visual Studio 打开和运行
+
+1. 双击仓库根目录的 `YiCanBuWu.sln`。在 Visual Studio 2022 中打开整个解决方案，不要只打开某个 `.c` 文件。
+2. 在顶部选择 `Debug` 和 `x64`。解决方案资源管理器中的 `YiCanBuWu` 项目列出全部 C 源码、头文件和测试文件。
+3. 按 `Ctrl+Shift+B` 编译。输出窗口会显示业务测试结果；成功时可看到 `PASS: 92 checks`。
+4. 按 `F5` 启动调试；只想运行可按 `Ctrl+F5`。首次启动会在解决方案目录建立 `data/app.dat`。
+
+这个 Visual Studio 解决方案使用“生成文件项目”，在 IDE 内调用 `build.ps1` 和本机已安装的 GCC 编译 C 代码。Visual Studio 提供代码查看、编辑、构建入口和桌面调试界面；生成的程序是根目录的 `yican.exe`。构建前先关闭正在运行的 `yican.exe`，避免 Windows 拒绝覆盖文件。
+
+## 直接运行或用 GCC 构建
 
 - Windows 10/11，64 位。
-- 构建：MinGW-w64 GCC 8.1 或兼容的 GCC，PowerShell。
+- 可选构建：MinGW-w64 GCC 8.1 或兼容的 GCC，PowerShell。
 - 在仓库根目录执行 `powershell -ExecutionPolicy Bypass -File .\build.ps1`。
 - 构建完成后双击 `yican.exe`，或从仓库根目录执行 `.\yican.exe`。
 - 首次运行自动建立 `data/app.dat`。再次运行会读取上一次的演示数据。
@@ -34,7 +43,8 @@
 - `code/`：C 源码。
 - `tests/`：独立于界面的业务流程测试。
 - `UML/`：依据本次桌面实现重画的 PlantUML 源文件和 PNG。
-- `build.ps1`：严格警告编译及测试脚本。
+- `YiCanBuWu.sln`：Visual Studio 2022 解决方案。
+- `build.ps1`：严格警告编译及测试脚本，供 Visual Studio 项目调用。
 - `yican.exe`：构建后的 Windows 程序。
 
 本仓库的报告参考材料仅用于核对客观实现与运行结果。课程要求报告由学生自行撰写。

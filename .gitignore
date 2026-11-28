@@ -8,3 +8,8 @@ desktop_preview.png
 *.zip
 __pycache__/
 tmp/
+.vs/
+vsbuild/
+*.VC.db
+*.VC.opendb
+*.vcxproj.user

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{BA1B457A-05D2-4808-8709-866D9C631A56}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{C4AA39DB-7AC0-4B99-95E7-0F5E9FE24EAC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tests and Build">
+      <UniqueIdentifier>{F975BC88-54E7-49FC-AE0A-9B5256AB3A2D}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="code\core.c"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="code\store.c"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="code\ui.c"><Filter>Source Files</Filter></ClCompile>
+    <ClInclude Include="code\model.h"><Filter>Header Files</Filter></ClInclude>
+    <None Include="tests\test_core.c"><Filter>Tests and Build</Filter></None>
+    <None Include="build.ps1"><Filter>Tests and Build</Filter></None>
+    <None Include="README.md"><Filter>Tests and Build</Filter></None>
+  </ItemGroup>
+</Project>
