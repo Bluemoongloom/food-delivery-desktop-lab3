@@ -290,7 +290,8 @@ static void refresh_detail(void)
                  "可售：%d；占用：%d\r\n店铺：%s\r\n状态：%s",
                  dish->name, dish->category, amount, dish->packaging_fen,
                  dish->available, dish->reserved,
-                 store ? store->name : "未知", dish->on_shelf ? "上架" : "下架");
+                 store ? store->name : "未知",
+                 dish->on_shelf ? "上架" : "下架");
         set_text(ui.detail, buffer);
     } else if (ui.view == VIEW_CART) {
         Dish *dish = app_dish(ui.app, id);
@@ -911,7 +912,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous,
     memset(&ui, 0, sizeof(ui));
     ui.app = (App *)calloc(1, sizeof(App));
     if (ui.app == NULL) {
-        MessageBoxW(NULL, L"内存不足，程序无法启动。", L"一餐不误", MB_ICONERROR);
+        MessageBoxW(NULL, L"内存不足，程序无法启动。",
+                    L"一餐不误", MB_ICONERROR);
         return 1;
     }
     CreateDirectoryW(L"data", NULL);

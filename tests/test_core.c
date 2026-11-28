@@ -213,6 +213,9 @@ int main(void)
     test_permissions();
     test_repeat_delivery_exception();
     test_input_and_file_validation();
-    printf("PASS: %d checks, flow / timeout / permissions / reload / input / file / exceptions\n", checks);
+    printf("PASS: %d checks, "
+           "flow / timeout / permissions / reload / input / file / "
+           "exceptions\n",
+           checks);
     return 0;
 }
