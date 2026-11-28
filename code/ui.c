@@ -204,6 +204,8 @@ static void set_menu(void)
         ShowWindow(ui.nav[i], i < ui.menu_count ? SW_SHOW : SW_HIDE);
         if (i < ui.menu_count) set_text(ui.nav[i], names[i]);
     }
+    ShowWindow(GetDlgItem(ui.window, 500),
+               user == NULL ? SW_HIDE : SW_SHOW);
 }
 
 static int can_see_order(const Order *order)
