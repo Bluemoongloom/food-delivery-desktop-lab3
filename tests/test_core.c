@@ -152,11 +152,67 @@ static void test_permissions(void)
     remove("test_permissions.dat");
 }
 
+static void test_repeat_delivery_exception(void)
+{
+    App *app = new_app("test_exception.dat");
+    int order_id = place_one(app, "repeat-exception", 1);
+    CHECK(order_pay(app, order_id, 1));
+    login(app, "merchant");
+    CHECK(merchant_accept(app, order_id));
+    CHECK(merchant_ready(app, order_id));
+    login(app, "courier");
+    CHECK(courier_take(app, order_id));
+    CHECK(courier_exception(app, order_id, "第一次联系不上顾客"));
+    login(app, "admin");
+    CHECK(admin_resolve_exception(app, order_id, 0, "继续配送"));
+    login(app, "courier");
+    CHECK(courier_exception(app, order_id, "再次联系不上顾客"));
+    login(app, "admin");
+    CHECK(admin_resolve_exception(app, order_id, 1, "无法交付"));
+    CHECK(app_order(app, order_id)->status == ORDER_CANCELLED);
+    CHECK(app_refund(app, 1)->status == REFUND_DONE);
+    free(app);
+    remove("test_exception.dat");
+}
+
+static void test_input_and_file_validation(void)
+{
+    App *app = new_app("test_validation.dat");
+    int value = -1;
+    int order_id;
+    CHECK(app_parse_int("0", 0, 99, &value) && value == 0);
+    CHECK(app_parse_int("99", 0, 99, &value) && value == 99);
+    CHECK(!app_parse_int("abc", 0, 99, &value));
+    CHECK(!app_parse_int("1x", 0, 99, &value));
+    CHECK(!app_parse_int("-1", 0, 99, &value));
+    CHECK(!app_parse_int("100", 0, 99, &value));
+    CHECK(!app_parse_int("", 0, 99, &value));
+    CHECK(!app_parse_int(NULL, 0, 99, &value));
+    CHECK(!app_parse_int("99999999999999999999", 0, 999, &value));
+    CHECK(!app_parse_int("1", 0, 99, NULL));
+    CHECK(app_valid_state(&app->data));
+    app->data.dishes[0].store_id = MAX_STORES;
+    CHECK(!app_valid_state(&app->data));
+    app->data.dishes[0].store_id = 1;
+    order_id = place_one(app, "file-validation", 1);
+    app->data.items[0].order_id = MAX_ORDERS;
+    CHECK(!app_valid_state(&app->data));
+    app->data.items[0].order_id = order_id;
+    app->data.orders[0].customer_id = MAX_USERS;
+    CHECK(!app_valid_state(&app->data));
+    app->data.orders[0].customer_id = 4;
+    CHECK(app_valid_state(&app->data));
+    free(app);
+    remove("test_validation.dat");
+}
+
 int main(void)
 {
     test_flow();
     test_cancel_and_timeout();
     test_permissions();
-    printf("PASS: %d checks, flow / timeout / permissions / reload\n", checks);
+    test_repeat_delivery_exception();
+    test_input_and_file_validation();
+    printf("PASS: %d checks, flow / timeout / permissions / reload / input / file / exceptions\n", checks);
     return 0;
 }

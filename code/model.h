@@ -214,6 +214,7 @@ void app_set_error(App *app, const char *message);
 void app_audit(App *app, int actor, int order_id,
                const char *action, const char *detail);
 void app_copy(char *target, size_t capacity, const char *source);
+int app_parse_int(const char *text, int minimum, int maximum, int *value);
 int app_valid_state(const AppState *state);
 
 User *app_user(App *app, int id);

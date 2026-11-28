@@ -108,6 +108,18 @@ static void show_error(void)
     MessageBeep(MB_ICONWARNING);
 }
 
+static int read_number(const char *text, int minimum, int maximum,
+                       int *value)
+{
+    char message[TEXT_LEN];
+    if (app_parse_int(text, minimum, maximum, value)) return 1;
+    snprintf(message, sizeof(message), "请输入 %d 至 %d 之间的整数。",
+             minimum, maximum);
+    app_set_error(ui.app, message);
+    show_error();
+    return 0;
+}
+
 static void success(const char *message)
 {
     announce(message);
@@ -638,7 +650,7 @@ static void process_action(int action)
 {
     char a[TEXT_LEN], b[TEXT_LEN], c[TEXT_LEN], d[TEXT_LEN];
     char request[NAME_LEN];
-    int id = 0, result = 0;
+    int id = 0, result = 0, number;
     User *user = app_user(ui.app, ui.app->current_user_id);
     get_text(ui.input[0], a, sizeof(a));
     get_text(ui.input[1], b, sizeof(b));
@@ -662,8 +674,10 @@ static void process_action(int action)
             if (result) success("注册成功，请使用新账号登录。");
         }
     } else if (ui.view == VIEW_DISHES) {
-        if (action == 0 && id)
-            result = cart_add(ui.app, id, a[0] ? atoi(a) : 1);
+        if (action == 0 && id) {
+            if (a[0] && !read_number(a, 1, 99, &number)) return;
+            result = cart_add(ui.app, id, a[0] ? number : 1);
+        }
         if (action == 1) {
             clear_rows();
             populate_dishes(0);
@@ -671,8 +685,10 @@ static void process_action(int action)
             return;
         }
     } else if (ui.view == VIEW_CART) {
-        if (action == 0 && (id = selected_id()))
-            result = cart_change(ui.app, id, atoi(a));
+        if (action == 0 && (id = selected_id())) {
+            if (!read_number(a, 0, 99, &number)) return;
+            result = cart_change(ui.app, id, number);
+        }
         if (action == 1) {
             snprintf(request, sizeof(request), "%ld-%d-%d",
                      (long)time(NULL), ui.app->current_user_id,
@@ -694,15 +710,20 @@ static void process_action(int action)
         if (action <= 2) result = order_pay(ui.app, id, 1 - action);
         if (action == 3) result = order_cancel(ui.app, id, a);
         if (action == 4) result = refund_apply(ui.app, id, a);
-        if (action == 5) result = review_submit(ui.app, id, atoi(b), a);
+        if (action == 5) {
+            if (!read_number(b, 1, 5, &number)) return;
+            result = review_submit(ui.app, id, number, a);
+        }
         if (action == 6) result = complaint_submit(ui.app, id, a);
     } else if (ui.view == VIEW_MERCHANT_ORDERS && id) {
         if (action == 0) result = merchant_accept(ui.app, id);
         if (action == 1) result = merchant_reject(ui.app, id, a);
         if (action == 2) result = merchant_ready(ui.app, id);
     } else if (ui.view == VIEW_MERCHANT_DISHES) {
-        if (action == 0 && (id = selected_id()))
-            result = merchant_set_dish_stock(ui.app, id, atoi(a), b);
+        if (action == 0 && (id = selected_id())) {
+            if (!read_number(a, 0, 999, &number)) return;
+            result = merchant_set_dish_stock(ui.app, id, number, b);
+        }
         if (action == 1 || action == 2)
             result = merchant_set_store_open(ui.app, user->store_id,
                                              action == 2);
@@ -718,10 +739,13 @@ static void process_action(int action)
         if (action == 3) result = courier_deliver(ui.app, id);
         if (action == 4) result = courier_exception(ui.app, id, a);
     } else if (ui.view == VIEW_ADMIN_USERS) {
-        if (action == 0 || action == 1)
+        if (action == 0 || action == 1) {
+            if (action == 0 && !read_number(d, 1, MAX_STORES,
+                                            &number)) return;
             result = admin_create_user(ui.app,
                      action == 0 ? ROLE_MERCHANT : ROLE_COURIER,
-                     a, b, c, action == 0 ? atoi(d) : 0);
+                     a, b, c, action == 0 ? number : 0);
+        }
         if (action == 2 || action == 3) {
             id = selected_id();
             if (id) result = admin_set_user_active(ui.app, id,

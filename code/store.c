@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
+#include <ctype.h>
 #include "model.h"
 
 #define FILE_MAGIC 0x5949434eU
@@ -14,6 +15,20 @@ void app_copy(char *target, size_t capacity, const char *source)
     if (target == NULL || capacity == 0) return;
     if (source == NULL) source = "";
     snprintf(target, capacity, "%s", source);
+}
+
+int app_parse_int(const char *text, int minimum, int maximum, int *value)
+{
+    char *end;
+    long parsed;
+    if (text == NULL || *text == '\0' || value == NULL ||
+        minimum > maximum || isspace((unsigned char)*text)) return 0;
+    errno = 0;
+    parsed = strtol(text, &end, 10);
+    if (errno != 0 || end == text || *end != '\0' ||
+        parsed < minimum || parsed > maximum) return 0;
+    *value = (int)parsed;
+    return 1;
 }
 
 void app_set_error(App *app, const char *message)
@@ -37,6 +52,7 @@ static int count_in_range(int value, int max)
 int app_valid_state(const AppState *state)
 {
     int i;
+    if (state == NULL) return 0;
     if (state->magic != FILE_MAGIC || state->version != FILE_VERSION) return 0;
     if (!count_in_range(state->user_count, MAX_USERS) ||
         !count_in_range(state->store_count, MAX_STORES) ||
@@ -53,17 +69,53 @@ int app_valid_state(const AppState *state)
             state->users[i].role > ROLE_ADMIN) return 0;
     }
     for (i = 0; i < state->store_count; ++i) {
-        if (state->stores[i].id != i + 1) return 0;
+        if (state->stores[i].id != i + 1 ||
+            state->stores[i].merchant_id < 1 ||
+            state->stores[i].merchant_id > state->user_count) return 0;
     }
     for (i = 0; i < state->dish_count; ++i) {
         if (state->dishes[i].id != i + 1 ||
+            state->dishes[i].store_id < 1 ||
+            state->dishes[i].store_id > state->store_count ||
             state->dishes[i].available < 0 ||
             state->dishes[i].reserved < 0) return 0;
     }
     for (i = 0; i < state->order_count; ++i) {
         if (state->orders[i].id != i + 1 ||
+            state->orders[i].customer_id < 1 ||
+            state->orders[i].customer_id > state->user_count ||
+            state->orders[i].store_id < 1 ||
+            state->orders[i].store_id > state->store_count ||
+            state->orders[i].courier_id < 0 ||
+            state->orders[i].courier_id > state->user_count ||
+            state->orders[i].refund_id < 0 ||
+            state->orders[i].refund_id > state->refund_count ||
             state->orders[i].status < ORDER_PENDING ||
             state->orders[i].status > ORDER_CLOSED) return 0;
+    }
+    for (i = 0; i < state->item_count; ++i) {
+        if (state->items[i].order_id < 1 ||
+            state->items[i].order_id > state->order_count ||
+            state->items[i].dish_id < 1 ||
+            state->items[i].dish_id > state->dish_count ||
+            state->items[i].quantity < 1 ||
+            state->items[i].hold_state < 1 ||
+            state->items[i].hold_state > 3) return 0;
+    }
+    for (i = 0; i < state->refund_count; ++i) {
+        if (state->refunds[i].id != i + 1 ||
+            state->refunds[i].order_id < 1 ||
+            state->refunds[i].order_id > state->order_count) return 0;
+    }
+    for (i = 0; i < state->review_count; ++i) {
+        if (state->reviews[i].id != i + 1 ||
+            state->reviews[i].order_id < 1 ||
+            state->reviews[i].order_id > state->order_count) return 0;
+    }
+    for (i = 0; i < state->complaint_count; ++i) {
+        if (state->complaints[i].id != i + 1 ||
+            state->complaints[i].order_id < 1 ||
+            state->complaints[i].order_id > state->order_count) return 0;
     }
     return 1;
 }

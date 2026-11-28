@@ -967,7 +967,7 @@ int admin_resolve_exception(App *app, int order_id, int cancel,
                             const char *reason)
 {
     Order *order;
-    int i, found = 0, resolved = 0;
+    int i, pending = 0;
     if (!require_role(app, ROLE_ADMIN)) return 0;
     order = app_order(app, order_id);
     if (order == NULL || !valid_text(reason, TEXT_LEN)) {
@@ -977,19 +977,19 @@ int admin_resolve_exception(App *app, int order_id, int cancel,
     for (i = 0; i < app->data.audit_count; ++i) {
         Audit *entry = &app->data.audits[i];
         if (entry->order_id != order_id) continue;
-        if (strcmp(entry->action, "配送异常") == 0) found = 1;
+        if (strcmp(entry->action, "配送异常") == 0) pending = 1;
         if (strcmp(entry->action, "异常取消") == 0 ||
-            strcmp(entry->action, "异常放行") == 0) resolved = 1;
+            strcmp(entry->action, "异常放行") == 0) pending = 0;
     }
-    if (!found || resolved || (order->status != ORDER_READY &&
+    if (!pending || (order->status != ORDER_READY &&
                    order->status != ORDER_DELIVERING)) {
         app_set_error(app, "该订单没有待处理的配送异常。");
         return 0;
     }
+    if (cancel && !cancel_internal(app, order,
+                                   app->current_user_id, reason, 0)) return 0;
     app_audit(app, app->current_user_id, order_id,
               cancel ? "异常取消" : "异常放行", reason);
-    if (cancel) return cancel_internal(app, order,
-                                      app->current_user_id, reason, 0);
     return app_save(app);
 }
 
