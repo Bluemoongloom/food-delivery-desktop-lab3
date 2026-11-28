@@ -1,0 +1,33 @@
+@startuml
+title 一餐不误桌面版  订单状态
+skinparam backgroundColor #FFFFFF
+skinparam stateBackgroundColor #F4F1FF
+skinparam stateBorderColor #51468A
+skinparam ArrowColor #51468A
+state "待付款" as PENDING
+state "已付款待接单" as PAID
+state "制作中" as COOKING
+state "待取餐" as READY
+state "配送中" as DELIVERING
+state "已完成" as COMPLETED
+state "已取消" as CANCELLED
+state "已关闭" as CLOSED
+[*] --> PENDING : 顾客提交 / 占用库存
+PENDING --> PAID : 模拟付款成功 [严格早于15分钟]
+PENDING --> CANCELLED : 顾客取消 / 释放占用
+PENDING --> CLOSED : 15分钟未付款
+PAID --> COOKING : 商家接单 / 占用转消耗
+PAID --> CANCELLED : 拒单、取消或5分钟超时
+COOKING --> READY : 商家确认出餐
+COOKING --> CANCELLED : 审核退款
+READY --> DELIVERING : 配送员确认取餐
+READY --> CANCELLED : 任务超时或审核退款
+DELIVERING --> COMPLETED : 配送员确认送达
+DELIVERING --> CANCELLED : 超时或异常取消
+COMPLETED --> [*]
+CANCELLED --> [*]
+CLOSED --> [*]
+note right of COMPLETED
+退款有独立状态；完成后退款不改变履约状态。
+end note
+@enduml

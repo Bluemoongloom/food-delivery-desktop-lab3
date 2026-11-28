@@ -1,0 +1,104 @@
+@startuml
+title 一餐不误桌面版  核心数据与职责
+skinparam backgroundColor #FFFFFF
+skinparam classBackgroundColor #F4F1FF
+skinparam classBorderColor #51468A
+skinparam ArrowColor #51468A
+hide empty methods
+
+class App {
+  +AppState data
+  +Cart cart
+  +int current_user_id
+  +char data_path[512]
+}
+class AppState {
+  +User users[64]
+  +Store stores[16]
+  +Dish dishes[128]
+  +Order orders[256]
+  +OrderItem items[1024]
+  +Refund refunds[256]
+  +Review reviews[256]
+  +Complaint complaints[256]
+  +Audit audits[2048]
+}
+class User {
+  +int id
+  +Role role
+  +int active
+  +int store_id
+  +char password_hash[65]
+}
+class Store {
+  +int id
+  +int merchant_id
+  +int open
+  +int delivery_fee_fen
+  +char region[64]
+}
+class Dish {
+  +int id
+  +int store_id
+  +int price_fen
+  +int packaging_fen
+  +int available
+  +int reserved
+  +int version
+}
+class Cart {
+  +CartLine lines[32]
+  +int store_id
+}
+class Order {
+  +int id
+  +OrderStatus status
+  +int customer_id
+  +int courier_id
+  +int total_fen
+  +time_t created_at
+  +time_t paid_at
+  +char request_id[64]
+}
+class OrderItem {
+  +int order_id
+  +int dish_id
+  +int quantity
+  +int hold_state
+  +int unit_price_fen
+}
+class Refund {
+  +int order_id
+  +RefundStatus status
+  +int amount_fen
+  +char reason[256]
+}
+class Review
+class Complaint
+class Audit
+
+App *-- AppState
+App *-- Cart
+App --> User : current_user_id
+AppState o-- User
+AppState o-- Store
+AppState o-- Dish
+AppState o-- Order
+AppState o-- OrderItem
+AppState o-- Refund
+AppState o-- Review
+AppState o-- Complaint
+AppState o-- Audit
+Store "1" <-- "*" Dish
+Store "1" <-- "*" Order
+Order "1" <-- "1..*" OrderItem : 下单快照
+Order "1" <-- "0..1" Refund
+Order "1" <-- "0..1" Review
+Order "1" <-- "0..1" Complaint
+
+note right of OrderItem
+hold_state = 1 占用
+hold_state = 2 消耗
+hold_state = 3 释放
+end note
+@enduml

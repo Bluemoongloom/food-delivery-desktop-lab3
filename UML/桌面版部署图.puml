@@ -1,0 +1,16 @@
+@startuml
+title 一餐不误桌面版  单机部署
+skinparam backgroundColor #FFFFFF
+skinparam nodeBackgroundColor #F4F1FF
+skinparam nodeBorderColor #51468A
+skinparam ArrowColor #51468A
+node "Windows 电脑" {
+  artifact "yican.exe\nWin32 图形界面 + C 业务逻辑" as EXE
+  database "data/app.dat\n本机持久化" as FILE
+  EXE --> FILE : 读取、临时写入、替换
+}
+note right of EXE
+本实验版模拟支付；
+四种角色在一台电脑上切换账号演示。
+end note
+@enduml

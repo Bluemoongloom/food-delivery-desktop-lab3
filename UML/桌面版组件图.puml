@@ -1,0 +1,22 @@
+@startuml
+title 一餐不误桌面版  C模块关系
+skinparam backgroundColor #FFFFFF
+skinparam componentBackgroundColor #F4F1FF
+skinparam componentBorderColor #51468A
+skinparam ArrowColor #51468A
+component "Win32桌面工作台\nui.c" as UI
+component "业务规则与权限\ncore.c" as Core
+component "状态、文件与格式化\nstore.c" as Store
+component "共享类型与接口\nmodel.h" as Model
+component "流程回归\ntest_core.c" as Test
+database "本地数据文件\ndata/app.dat" as Data
+UI --> Core
+UI --> Store
+Core --> Store
+UI ..> Model
+Core ..> Model
+Store ..> Model
+Test --> Core
+Test --> Store
+Store --> Data : 临时文件写入后替换
+@enduml

@@ -1,0 +1,10 @@
+data/
+*.dat
+*.dat.tmp
+*.exe
+desktop_preview.png
+*.o
+*.obj
+*.zip
+__pycache__/
+tmp/
