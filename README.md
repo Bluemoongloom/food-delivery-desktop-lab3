@@ -6,7 +6,7 @@
 
 1. 双击仓库根目录的 `YiCanBuWu.sln`。在 Visual Studio 2022 中打开整个解决方案，不要只打开某个 `.c` 文件。
 2. 在顶部选择 `Debug` 和 `x64`。解决方案资源管理器中的 `YiCanBuWu` 项目列出全部 C 源码、头文件和测试文件。
-3. 按 `Ctrl+Shift+B` 编译。输出窗口会显示业务测试结果；成功时可看到 `PASS: 134 checks`。
+3. 按 `Ctrl+Shift+B` 编译。输出窗口会显示业务测试结果；成功时可看到单元测试 `PASS: 187 checks` 和集成测试 `PASS: 53 checks`。
 4. 按 `F5` 启动调试；只想运行可按 `Ctrl+F5`。首次启动会在解决方案目录建立 `data/app.dat`。
 
 这个 Visual Studio 解决方案使用“生成文件项目”，在 IDE 内调用 `build.ps1` 和本机已安装的 GCC 编译 C 代码。Visual Studio 提供代码查看、编辑、构建入口和桌面调试界面；生成的程序是根目录的 `yican.exe`。构建前先关闭正在运行的 `yican.exe`，避免 Windows 拒绝覆盖文件。
@@ -48,9 +48,18 @@
 
 - `code/`：C 源码。
 - `tests/`：独立于界面的业务流程测试。
+- `tests/test_core.c`：单元测试，覆盖正常流程、超时、权限、重启读取、输入校验、金额格式化等边界。
+- `tests/test_integration.c`：集成测试，以顾客、商家、配送员、管理员四个角色串起注册、下单、支付、履约、评价、投诉、退款和重载。
 - `UML/`：依据本次桌面实现重画的 PlantUML 源文件和 PNG。
 - `YiCanBuWu.sln`：Visual Studio 2022 解决方案。
 - `build.ps1`：严格警告编译及测试脚本，供 Visual Studio 项目调用。
+- `.github/workflows/ci.yml`：GitHub Actions 持续集成，在 Windows 运行器上编译并运行上面两套测试。
 - `yican.exe`：构建后的 Windows 程序。
 
 本仓库的报告参考材料仅用于核对客观实现与运行结果。课程要求报告由学生自行撰写。
+
+## 实验四的改动
+
+实验四对 `code/store.c` 的落盘数据校验做了补强：检查定长字符串是否有结尾 NUL、检查 `reserved` 是否等于所有占用中明细的数量之和、补上单份数量 99 的上界；`format_money` 改用无符号数处理负数，避免 `INT_MIN` 取负时溢出；`app_load` 先判断 `fread` 的字节数，再探测文件末尾是否有多余内容。
+
+在仓库根目录执行 `powershell -ExecutionPolicy Bypass -File .\build.ps1`，会依次运行单元测试和集成测试。推送代码后 GitHub Actions 会自动执行同样的两套测试，结果可在仓库的 Actions 页面查看。
