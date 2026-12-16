@@ -1,0 +1,40 @@
+name: C Desktop CI
+
+# 每次向 main 或 lab4 分支推送、或向 main 发起 Pull Request 时自动运行。
+on:
+  push:
+    branches: [ main, lab4 ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      # 1. 检出本次推送的代码。
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. 初始化 MSVC x64 编译环境（项目依赖 bcrypt/advapi32，使用 Windows 运行器）。
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      # 3. 编译并运行单元测试（187 项断言）。
+      - name: Build and run unit tests
+        shell: cmd
+        run: |
+          cl /nologo /W4 /utf-8 /D_CRT_SECURE_NO_WARNINGS /Icode tests\test_core.c code\store.c code\core.c /Fe:test_core.exe bcrypt.lib advapi32.lib
+          if errorlevel 1 exit /b 1
+          test_core.exe
+          if errorlevel 1 exit /b 1
+
+      # 4. 编译并运行端到端集成测试（53 项断言）。
+      - name: Build and run integration tests
+        shell: cmd
+        run: |
+          cl /nologo /W4 /utf-8 /D_CRT_SECURE_NO_WARNINGS /Icode tests\test_integration.c code\store.c code\core.c /Fe:test_integration.exe bcrypt.lib advapi32.lib
+          if errorlevel 1 exit /b 1
+          test_integration.exe
+          if errorlevel 1 exit /b 1

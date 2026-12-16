@@ -5,6 +5,7 @@
 #include <string.h>
 #include <errno.h>
 #include <ctype.h>
+#include <stdint.h>
 #include "model.h"
 
 #define FILE_MAGIC 0x5949434eU
@@ -49,9 +50,15 @@ static int count_in_range(int value, int max)
     return value >= 0 && value <= max;
 }
 
+static int has_terminator(const char *text, size_t size)
+{
+    return memchr(text, '\0', size) != NULL;
+}
+
 int app_valid_state(const AppState *state)
 {
     int i;
+    int64_t held[MAX_DISHES] = {0};
     if (state == NULL) return 0;
     if (state->magic != FILE_MAGIC || state->version != FILE_VERSION) return 0;
     if (!count_in_range(state->user_count, MAX_USERS) ||
@@ -66,19 +73,29 @@ int app_valid_state(const AppState *state)
     for (i = 0; i < state->user_count; ++i) {
         if (state->users[i].id != i + 1 ||
             state->users[i].role < ROLE_CUSTOMER ||
-            state->users[i].role > ROLE_ADMIN) return 0;
+            state->users[i].role > ROLE_ADMIN ||
+            !has_terminator(state->users[i].name, NAME_LEN) ||
+            !has_terminator(state->users[i].phone, PHONE_LEN) ||
+            !has_terminator(state->users[i].salt,
+                            sizeof(state->users[i].salt)) ||
+            !has_terminator(state->users[i].password_hash,
+                            sizeof(state->users[i].password_hash))) return 0;
     }
     for (i = 0; i < state->store_count; ++i) {
         if (state->stores[i].id != i + 1 ||
             state->stores[i].merchant_id < 1 ||
-            state->stores[i].merchant_id > state->user_count) return 0;
+            state->stores[i].merchant_id > state->user_count ||
+            !has_terminator(state->stores[i].name, NAME_LEN) ||
+            !has_terminator(state->stores[i].region, NAME_LEN)) return 0;
     }
     for (i = 0; i < state->dish_count; ++i) {
         if (state->dishes[i].id != i + 1 ||
             state->dishes[i].store_id < 1 ||
             state->dishes[i].store_id > state->store_count ||
             state->dishes[i].available < 0 ||
-            state->dishes[i].reserved < 0) return 0;
+            state->dishes[i].reserved < 0 ||
+            !has_terminator(state->dishes[i].name, NAME_LEN) ||
+            !has_terminator(state->dishes[i].category, NAME_LEN)) return 0;
     }
     for (i = 0; i < state->order_count; ++i) {
         if (state->orders[i].id != i + 1 ||
@@ -91,7 +108,12 @@ int app_valid_state(const AppState *state)
             state->orders[i].refund_id < 0 ||
             state->orders[i].refund_id > state->refund_count ||
             state->orders[i].status < ORDER_PENDING ||
-            state->orders[i].status > ORDER_CLOSED) return 0;
+            state->orders[i].status > ORDER_CLOSED ||
+            !has_terminator(state->orders[i].request_id, NAME_LEN) ||
+            !has_terminator(state->orders[i].address, TEXT_LEN) ||
+            !has_terminator(state->orders[i].region, NAME_LEN) ||
+            !has_terminator(state->orders[i].phone, PHONE_LEN) ||
+            !has_terminator(state->orders[i].note, TEXT_LEN)) return 0;
     }
     for (i = 0; i < state->item_count; ++i) {
         if (state->items[i].order_id < 1 ||
@@ -99,23 +121,40 @@ int app_valid_state(const AppState *state)
             state->items[i].dish_id < 1 ||
             state->items[i].dish_id > state->dish_count ||
             state->items[i].quantity < 1 ||
+            state->items[i].quantity > 99 ||
             state->items[i].hold_state < 1 ||
-            state->items[i].hold_state > 3) return 0;
+            state->items[i].hold_state > 3 ||
+            !has_terminator(state->items[i].dish_name, NAME_LEN)) return 0;
+        if (state->items[i].hold_state == 1)
+            held[state->items[i].dish_id - 1] += state->items[i].quantity;
+    }
+    for (i = 0; i < state->dish_count; ++i) {
+        if (held[i] != state->dishes[i].reserved) return 0;
     }
     for (i = 0; i < state->refund_count; ++i) {
         if (state->refunds[i].id != i + 1 ||
             state->refunds[i].order_id < 1 ||
-            state->refunds[i].order_id > state->order_count) return 0;
+            state->refunds[i].order_id > state->order_count ||
+            !has_terminator(state->refunds[i].reason, TEXT_LEN) ||
+            !has_terminator(state->refunds[i].response, TEXT_LEN)) return 0;
     }
     for (i = 0; i < state->review_count; ++i) {
         if (state->reviews[i].id != i + 1 ||
             state->reviews[i].order_id < 1 ||
-            state->reviews[i].order_id > state->order_count) return 0;
+            state->reviews[i].order_id > state->order_count ||
+            !has_terminator(state->reviews[i].content, TEXT_LEN) ||
+            !has_terminator(state->reviews[i].reply, TEXT_LEN)) return 0;
     }
     for (i = 0; i < state->complaint_count; ++i) {
         if (state->complaints[i].id != i + 1 ||
             state->complaints[i].order_id < 1 ||
-            state->complaints[i].order_id > state->order_count) return 0;
+            state->complaints[i].order_id > state->order_count ||
+            !has_terminator(state->complaints[i].content, TEXT_LEN) ||
+            !has_terminator(state->complaints[i].response, TEXT_LEN)) return 0;
+    }
+    for (i = 0; i < state->audit_count; ++i) {
+        if (!has_terminator(state->audits[i].action, NAME_LEN) ||
+            !has_terminator(state->audits[i].detail, TEXT_LEN)) return 0;
     }
     return 1;
 }
@@ -141,7 +180,7 @@ int app_load(App *app)
         return -1;
     }
     bytes = fread(copy, 1, sizeof(*copy), file);
-    if (fgetc(file) != EOF || bytes != sizeof(*copy) ||
+    if (bytes != sizeof(*copy) || fgetc(file) != EOF ||
         !app_valid_state(copy)) {
         free(copy);
         fclose(file);
@@ -282,8 +321,9 @@ const char *refund_status_name(RefundStatus status)
 
 void format_money(int fen, char *buffer, size_t size)
 {
-    int value = fen < 0 ? -fen : fen;
-    snprintf(buffer, size, "%s%d.%02d 元", fen < 0 ? "-" : "",
+    unsigned int value = fen < 0 ? 0u - (unsigned int)fen :
+                                  (unsigned int)fen;
+    snprintf(buffer, size, "%s%u.%02u 元", fen < 0 ? "-" : "",
              value / 100, value % 100);
 }
 
