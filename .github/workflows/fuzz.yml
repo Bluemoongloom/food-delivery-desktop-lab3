@@ -1,0 +1,69 @@
+name: Store Module Fuzz
+
+# 手动触发。使用 libFuzzer 对存储模块的纯 C 入口做模糊测试：
+# 先验证修复前版本能被复现出有符号整数溢出，再验证修复后版本不再崩溃。
+on:
+  workflow_dispatch:
+
+jobs:
+  fuzz-store:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install clang
+        run: sudo apt-get update && sudo apt-get install -y clang
+
+      - name: Build pre-fix fuzz target
+        working-directory: test/fuzz
+        run: |
+          mkdir -p pre_fix corpus
+          git show 1d24fcd:code/store.c > pre_fix/store.c
+          git show 1d24fcd:code/model.h > pre_fix/model.h
+          printf '\0\0\0\0' > corpus/zero
+          clang -g -O1 -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all \
+            -I stub -include localtime_shim.h \
+            -DSTORE_SOURCE='"pre_fix/store.c"' \
+            fuzz_store.c -o fuzz_pre
+
+      - name: Fuzz pre-fix target (expect signed overflow)
+        working-directory: test/fuzz
+        shell: bash
+        run: |
+          set +e
+          ./fuzz_pre corpus -dict=fuzz.dict -max_total_time=20 -artifact_prefix=crash- 2>&1 | tee pre_fix_fuzz.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "pre-fix fuzzer exit code: $rc"
+          ls -l crash-* 2>/dev/null || true
+          if [ "$rc" -eq 0 ]; then
+            echo "::error::Expected the pre-fix target to fail"
+            exit 1
+          fi
+
+      - name: Build fixed fuzz target
+        working-directory: test/fuzz
+        run: |
+          clang -g -O1 -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all \
+            -I stub -include localtime_shim.h \
+            -DSTORE_SOURCE='"../../code/store.c"' \
+            fuzz_store.c -o fuzz_fixed
+
+      - name: Fuzz fixed target
+        working-directory: test/fuzz
+        run: |
+          mkdir -p corpus_fixed
+          cp corpus/zero corpus_fixed/zero
+          ./fuzz_fixed corpus_fixed -dict=fuzz.dict -max_total_time=20
+
+      - name: Upload fuzz evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-evidence
+          path: |
+            test/fuzz/pre_fix_fuzz.log
+            test/fuzz/crash-*
+            test/fuzz/corpus/zero
